@@ -22,4 +22,8 @@
     <ProjectReference Include="..\..\src\RdpPortal.Core\RdpPortal.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

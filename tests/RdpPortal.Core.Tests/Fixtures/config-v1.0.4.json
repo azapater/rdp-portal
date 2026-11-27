@@ -1,0 +1,39 @@
+{
+  "Profiles": [
+    {
+      "Name": "Office",
+      "Filename": "rdp-files\\ABCD1234.rdp",
+      "Computer": "office.example",
+      "Username": "alice",
+      "EncryptedPassword": "",
+      "Domain": "CORP"
+    },
+    {
+      "Name": "<New Profile>",
+      "Filename": "",
+      "Computer": "",
+      "Username": "",
+      "EncryptedPassword": "",
+      "Domain": ""
+    },
+    {
+      "Name": "<New Profile>",
+      "Filename": "rdp-files\\KEEP.rdp",
+      "Computer": "kept.example",
+      "Username": "carol",
+      "EncryptedPassword": "",
+      "Domain": null
+    },
+    {
+      "Name": "Lab",
+      "Filename": "rdp-files\\LAB1.rdp",
+      "Computer": "lab.example",
+      "Username": "bob",
+      "EncryptedPassword": "",
+      "Domain": "",
+      "CustomField": "keep-me"
+    }
+  ],
+  "KeepOpening": true,
+  "FutureFlag": 1
+}
