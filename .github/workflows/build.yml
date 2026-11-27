@@ -1,0 +1,12 @@
+name: build
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - run: dotnet publish rdp-portal.csproj -c Release -o publish
+      - uses: actions/upload-artifact@v4
+        with: { name: RDP-Portal-win-x64, path: publish/ }
