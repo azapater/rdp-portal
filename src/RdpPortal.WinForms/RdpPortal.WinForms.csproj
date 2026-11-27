@@ -22,13 +22,7 @@
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.*" />
   </ItemGroup>
-  <!-- Forms live in src/ but their namespace is RDP_Portal, so the .resx manifest name must follow the type, not the folder. -->
   <ItemGroup>
-    <EmbeddedResource Update="src\MainForm.resx">
-      <DependentUpon>MainForm.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Update="src\About.resx">
-      <DependentUpon>About.cs</DependentUpon>
-    </EmbeddedResource>
+    <ProjectReference Include="..\RdpPortal.Core\RdpPortal.Core.csproj" />
   </ItemGroup>
 </Project>
