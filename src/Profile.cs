@@ -44,8 +44,8 @@ namespace RDP_Portal {
         [JsonIgnore]
         public string Password {
             get {
-                if (EncryptedPassword == "") {
-                    return EncryptedPassword;
+                if (string.IsNullOrEmpty(EncryptedPassword)) {
+                    return "";
                 }
                 return EncryptedPassword.Decrypt();
             }
@@ -101,20 +101,13 @@ namespace RDP_Portal {
                     }
                 }
 
-                // Extract Width & Height
-                try {
-                    int w = width, h = height;
-
-                    if (line.StartsWith("desktopwidth:i:")) {
-                        w = int.Parse(line.Replace("desktopwidth:i:", ""));
-                    }
-                    if (line.StartsWith("desktopheight:i:")) {
-                        h = int.Parse(line.Replace("desktopheight:i:", ""));
-                    }
-                    width = w;
-                    height = h;
-                } catch (Exception ex) {
-
+                if (line.StartsWith("desktopwidth:i:") &&
+                    int.TryParse(line.Replace("desktopwidth:i:", ""), out var parsedWidth)) {
+                    width = parsedWidth;
+                }
+                if (line.StartsWith("desktopheight:i:") &&
+                    int.TryParse(line.Replace("desktopheight:i:", ""), out var parsedHeight)) {
+                    height = parsedHeight;
                 }
 
 
@@ -123,19 +116,19 @@ namespace RDP_Portal {
                 }
             }
 
-            if (Computer != "") {
+            if (!string.IsNullOrWhiteSpace(Computer)) {
                 result.Add("full address:s:" + Computer);
             }
 
-            if (Username != "") {
+            if (!string.IsNullOrWhiteSpace(Username)) {
                 result.Add("username:s:" + Username);
             }
 
-            if (Password != "") {
+            if (!string.IsNullOrWhiteSpace(Password)) {
                 result.Add("password 51:b:" + GetRDPEncryptedPassword());
             }
 
-            if (Domain != "") {
+            if (!string.IsNullOrWhiteSpace(Domain)) {
                 result.Add("domain:s:" + Domain);
             }
 
@@ -172,11 +165,7 @@ namespace RDP_Portal {
         [JsonIgnore] public bool JustAdded { get; set; } = false;
 
         public void Delete() {
-            try {
-                File.Delete(FullPath);
-            } catch (Exception ex) {
-
-            }
+            File.Delete(FullPath);
         }
     }
 }

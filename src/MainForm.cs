@@ -58,6 +58,10 @@ namespace RDP_Portal {
         }
 
         private void buttonMoreOptions_Click(object sender, EventArgs e) {
+            if (listBox.SelectedItem == null) {
+                return;
+            }
+
             ProcessStartInfo startInfo = new ProcessStartInfo {
                 CreateNoWindow = false,
                 UseShellExecute = false,
@@ -75,10 +79,14 @@ namespace RDP_Portal {
 
 
         private void buttonConnect_Click(object sender, EventArgs e) {
+            if (listBox.SelectedItem == null) {
+                return;
+            }
+
             var profile = GetSelectedProfile();
 
-            if (String.IsNullOrWhiteSpace(profile.Computer) || String.IsNullOrWhiteSpace(profile.Computer)) {
-                MessageBox.Show("Invalid connection");
+            if (String.IsNullOrWhiteSpace(profile.Computer)) {
+                MessageBox.Show("Please enter a computer name.");
                 return;
             }
 
@@ -114,6 +122,9 @@ namespace RDP_Portal {
 
         private void SelectProfile(bool force = false) {
             var profile = (Profile) listBox.SelectedItem;
+            if (profile == null) {
+                return;
+            }
 
             // Avoid click empty area reset value
             if (profile == selectedProfile && !force) {
@@ -152,6 +163,10 @@ namespace RDP_Portal {
         }
 
         private void buttonDelete_Click(object sender, EventArgs e) {
+            if (listBox.SelectedItem == null) {
+                return;
+            }
+
             // show confirm dialog
             var confirmResult = MessageBox.Show(
                 "Are you sure to delete this profile?",
@@ -161,7 +176,12 @@ namespace RDP_Portal {
             // if confirm delete
             if (confirmResult == DialogResult.Yes) {
                 var selectedItems = (Profile) listBox.SelectedItem;
-                selectedItems.Delete();
+                try {
+                    selectedItems.Delete();
+                } catch (Exception ex) {
+                    MessageBox.Show(ex.Message);
+                    return;
+                }
                 _config.Profiles.Remove(selectedItems);
                 _config.Save();
 
