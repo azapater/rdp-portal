@@ -40,6 +40,6 @@ https://github.com/louislam/rdp-portal/releases/latest
 
 ## Development
 
-- IDE: Rider
-- .NET Framework 4.7.2
-- Windows Form
+- .NET 10 SDK; `dotnet publish -c Release`
+- Windows Forms
+- Modernization plan: [docs/00-roadmap.md](docs/00-roadmap.md)
