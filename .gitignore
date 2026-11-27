@@ -1,5 +1,8 @@
 bin/
 obj/
+publish/
 /packages/
+*.user
+*.DotSettings.user
 riderModule.iml
 /_ReSharper.Caches/
