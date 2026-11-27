@@ -57,7 +57,7 @@ namespace RDP_Portal {
             listBox.SelectedIndex = _config.Profiles.Count - 1;
         }
 
-        private void buttonMoreOptions_Click(object sender, EventArgs e) {
+        private async void buttonMoreOptions_Click(object sender, EventArgs e) {
             if (listBox.SelectedItem == null) {
                 return;
             }
@@ -69,16 +69,19 @@ namespace RDP_Portal {
                 Arguments = "/edit \"" + GetSelectedProfile().FullPath + "\"",
             };
 
+            buttonOptions.Enabled = false;
             try {
                 var exeProcess = Process.Start(startInfo) ?? throw new InvalidOperationException();
-                exeProcess.WaitForExit();
+                await exeProcess.WaitForExitAsync();
             } catch (Exception ex) {
-                MessageBox.Show(ex.ToString());
+                MessageBox.Show(ex.Message);
+            } finally {
+                buttonOptions.Enabled = true;
             }
         }
 
 
-        private void buttonConnect_Click(object sender, EventArgs e) {
+        private async void buttonConnect_Click(object sender, EventArgs e) {
             if (listBox.SelectedItem == null) {
                 return;
             }
@@ -100,15 +103,13 @@ namespace RDP_Portal {
             };
 
             try {
-                var exeProcess = Process.Start(startInfo) ?? throw new InvalidOperationException();
-                exeProcess.WaitForExit();
+                _ = Process.Start(startInfo) ?? throw new InvalidOperationException();
 
                 if (!_config.KeepOpening) {
                     this.Close();
                 }
-
             } catch (Exception ex) {
-                MessageBox.Show(ex.ToString());
+                MessageBox.Show(ex.Message);
             }
         }
 
