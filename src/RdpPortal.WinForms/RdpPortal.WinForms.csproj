@@ -20,9 +20,6 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Newtonsoft.Json" Version="13.*" />
-  </ItemGroup>
-  <ItemGroup>
     <ProjectReference Include="..\RdpPortal.Core\RdpPortal.Core.csproj" />
   </ItemGroup>
 </Project>

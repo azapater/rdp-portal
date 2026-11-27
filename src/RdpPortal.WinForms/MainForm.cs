@@ -1,34 +1,31 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.ComponentModel;
-using System.Data;
-using System.Diagnostics;
 using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
+using RdpPortal.Core.Models;
+using RdpPortal.Core.Services;
 
 namespace RDP_Portal {
     public partial class MainForm : Form {
 
-        private Config _config;
+        private readonly ProfileService _profiles;
         private bool _editMode = false;
-        private Profile selectedProfile = null;
+        private Profile? selectedProfile;
 
-        public MainForm() {
+        public MainForm(ProfileService profiles) {
+            _profiles = profiles;
             InitializeComponent();
-            _config = Config.GetConfig();
         }
-        
-        private void MainForm_Load(object sender, EventArgs e) {
-            listBox.DataSource = _config.Profiles;
 
-            if (_config.Profiles.Count == 0) {
+        private void MainForm_Load(object sender, EventArgs e) {
+            listBox.DataSource = _profiles.Profiles;
+            listBox.DisplayMember = "DisplayName";
+
+            if (_profiles.Profiles.Count == 0) {
                 AddNewProfile();
             }
 
-            checkBoxKeepOpening.Checked = _config.KeepOpening;
+            checkBoxKeepOpening.Checked = _profiles.KeepOpening;
         }
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -51,28 +48,18 @@ namespace RDP_Portal {
         }
 
         private void AddNewProfile() {
-            var profile = new Profile();
-            profile.JustAdded = true;
-            _config.Profiles.Add(profile);
-            listBox.SelectedIndex = _config.Profiles.Count - 1;
+            var profile = _profiles.Add();
+            listBox.SelectedItem = profile;
         }
 
         private async void buttonMoreOptions_Click(object sender, EventArgs e) {
-            if (listBox.SelectedItem == null) {
+            if (listBox.SelectedItem is not Profile profile) {
                 return;
             }
 
-            ProcessStartInfo startInfo = new ProcessStartInfo {
-                CreateNoWindow = false,
-                UseShellExecute = false,
-                FileName = "mstsc.exe",
-                Arguments = "/edit \"" + GetSelectedProfile().FullPath + "\"",
-            };
-
             buttonOptions.Enabled = false;
             try {
-                var exeProcess = Process.Start(startInfo) ?? throw new InvalidOperationException();
-                await exeProcess.WaitForExitAsync();
+                await _profiles.EditAsync(profile);
             } catch (Exception ex) {
                 MessageBox.Show(ex.Message);
             } finally {
@@ -80,32 +67,15 @@ namespace RDP_Portal {
             }
         }
 
-
         private async void buttonConnect_Click(object sender, EventArgs e) {
-            if (listBox.SelectedItem == null) {
+            if (listBox.SelectedItem is not Profile profile) {
                 return;
             }
-
-            var profile = GetSelectedProfile();
-
-            if (String.IsNullOrWhiteSpace(profile.Computer)) {
-                MessageBox.Show("Please enter a computer name.");
-                return;
-            }
-
-            profile.PrepareRdpFile();
-
-            ProcessStartInfo startInfo = new ProcessStartInfo {
-                CreateNoWindow = false,
-                UseShellExecute = false,
-                FileName = "mstsc.exe",
-                Arguments = "\"" + profile.FullPath + "\"",
-            };
 
             try {
-                _ = Process.Start(startInfo) ?? throw new InvalidOperationException();
+                await _profiles.ConnectAsync(profile);
 
-                if (!_config.KeepOpening) {
+                if (!_profiles.KeepOpening) {
                     this.Close();
                 }
             } catch (Exception ex) {
@@ -117,29 +87,28 @@ namespace RDP_Portal {
             SelectProfile();
         }
 
-        private Profile GetSelectedProfile() {
-            return (Profile) listBox.SelectedItem;
+        private Profile? GetSelectedProfile() {
+            return listBox.SelectedItem as Profile;
         }
 
         private void SelectProfile(bool force = false) {
-            var profile = (Profile) listBox.SelectedItem;
+            var profile = GetSelectedProfile();
             if (profile == null) {
                 return;
             }
 
-            // Avoid click empty area reset value
             if (profile == selectedProfile && !force) {
                 return;
             }
 
             selectedProfile = profile;
 
-            EditMode = profile.JustAdded;
+            EditMode = profile.IsDraft;
 
-            textBoxName.Text = profile.Name ;
+            textBoxName.Text = profile.DisplayName;
             textBoxComputer.Text = profile.Computer;
-            textBoxUsername.Text = profile.Username ;
-            textBoxPassword.Text = profile.Password;
+            textBoxUsername.Text = profile.Username;
+            textBoxPassword.Text = _profiles.ReadPassword(profile);
             textBoxDomain.Text = profile.Domain;
         }
 
@@ -151,9 +120,12 @@ namespace RDP_Portal {
             EditMode = false;
 
             var profile = GetSelectedProfile();
+            if (profile == null) {
+                return;
+            }
 
-            if (profile.JustAdded && _config.Profiles.Count > 1) {
-                buttonDelete_Click(null, null);
+            if (profile.IsDraft && _profiles.Profiles.Count > 1) {
+                buttonDelete_Click(this, EventArgs.Empty);
             } else {
                 SelectProfile(true);
             }
@@ -163,30 +135,25 @@ namespace RDP_Portal {
             AddNewProfile();
         }
 
-        private void buttonDelete_Click(object sender, EventArgs e) {
-            if (listBox.SelectedItem == null) {
+        private void buttonDelete_Click(object? sender, EventArgs e) {
+            if (listBox.SelectedItem is not Profile selected) {
                 return;
             }
 
-            // show confirm dialog
             var confirmResult = MessageBox.Show(
                 "Are you sure to delete this profile?",
                 "Confirm",
                 MessageBoxButtons.YesNo);
 
-            // if confirm delete
             if (confirmResult == DialogResult.Yes) {
-                var selectedItems = (Profile) listBox.SelectedItem;
                 try {
-                    selectedItems.Delete();
+                    _profiles.Delete(selected);
                 } catch (Exception ex) {
                     MessageBox.Show(ex.Message);
                     return;
                 }
-                _config.Profiles.Remove(selectedItems);
-                _config.Save();
 
-                if (_config.Profiles.Count == 0) {
+                if (_profiles.Profiles.Count == 0) {
                     AddNewProfile();
                     SelectProfile(true);
                 }
@@ -194,29 +161,35 @@ namespace RDP_Portal {
         }
 
         private void buttonSave_Click(object sender, EventArgs e) {
-            var profile = (Profile) listBox.SelectedItem;
+            if (GetSelectedProfile() is not Profile profile) {
+                return;
+            }
 
-            profile.JustAdded = false;
+            var name = textBoxName.Text;
+            if (string.IsNullOrEmpty(profile.Name) && name == profile.DisplayName) {
+                name = "";
+            }
 
-            profile.Name = textBoxName.Text;
-            profile.Computer = textBoxComputer.Text;
-            profile.Username = textBoxUsername.Text;
-            profile.Password = textBoxPassword.Text;
-            profile.Domain = textBoxDomain.Text;
+            try {
+                _profiles.Update(profile, new ProfileEdit(
+                    name,
+                    textBoxComputer.Text,
+                    textBoxUsername.Text,
+                    textBoxPassword.Text,
+                    textBoxDomain.Text));
+            } catch (Exception ex) {
+                MessageBox.Show(ex.Message);
+                return;
+            }
 
-            profile.PrepareRdpFile();
-
-            _config.Save();
             EditMode = false;
-
-            // Refresh the list
             listBox.DisplayMember = null;
-            listBox.DisplayMember = "Name";
+            listBox.DisplayMember = "DisplayName";
         }
 
         private void checkBoxKeepOpening_CheckedChanged(object sender, EventArgs e) {
-            _config.KeepOpening = checkBoxKeepOpening.Checked;
-            _config.Save();
+            _profiles.KeepOpening = checkBoxKeepOpening.Checked;
+            _profiles.Save();
         }
 
         private void buttonAbout_Click(object sender, EventArgs e) {
@@ -228,9 +201,6 @@ namespace RDP_Portal {
             buttonConnect_Click(sender, e);
         }
 
-        /**
-         * From https://stackoverflow.com/questions/8333282/how-can-i-include-icons-in-my-listbox
-         */
         private void listBox_DrawItem(object sender, DrawItemEventArgs e) {
             if (e.Index == -1)
                 return;
@@ -238,28 +208,24 @@ namespace RDP_Portal {
             e.DrawBackground();
             Brush myBrush = Brushes.Black;
 
-
             var iconWidth = listBox.ItemHeight;
             var iconMargin = 4;
             var textMargin = (iconWidth - 18) / 2;
             var rect = new Rectangle(e.Bounds.X + iconMargin, e.Bounds.Y, iconWidth, iconWidth);
-            //assuming the icon is already added to project resources
 
             e.Graphics.DrawIcon(rdp_portal.Properties.Resources.icon, rect);
 
             var profile = (Profile)listBox.Items[e.Index];
 
             e.Graphics.DrawString(
-                profile.Name,
-                e.Font,
+                profile.DisplayName,
+                e.Font ?? Font,
                 myBrush,
                 new Rectangle(e.Bounds.X + iconMargin * 2 + iconWidth, e.Bounds.Y + textMargin, e.Bounds.Width, e.Bounds.Height),
                 StringFormat.GenericDefault
             );
 
-            // If the ListBox has focus, draw a focus rectangle around the selected item.
             e.DrawFocusRectangle();
         }
-
     }
 }
