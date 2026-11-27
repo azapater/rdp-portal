@@ -62,7 +62,7 @@ namespace RDP_Portal {
                 CreateNoWindow = false,
                 UseShellExecute = false,
                 FileName = "mstsc.exe",
-                Arguments = "/edit " + GetSelectedProfile().Filename,
+                Arguments = "/edit \"" + GetSelectedProfile().FullPath + "\"",
             };
 
             try {
@@ -88,7 +88,7 @@ namespace RDP_Portal {
                 CreateNoWindow = false,
                 UseShellExecute = false,
                 FileName = "mstsc.exe",
-                Arguments = profile.Filename,
+                Arguments = "\"" + profile.FullPath + "\"",
             };
 
             try {

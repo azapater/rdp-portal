@@ -20,6 +20,11 @@ namespace RDP_Portal {
         }
 
         public string Filename { get; set; } = "";
+
+        /// <summary>
+        /// Absolute path of <see cref="Filename"/>, which stays relative in config.json.
+        /// </summary>
+        public string FullPath => Path.Combine(Config.BaseDir, Filename);
         public string Computer { get; set; }
         public string Username { get; set; }
 
@@ -53,26 +58,27 @@ namespace RDP_Portal {
             var justCreated = false;
 
             if (Filename == null || Filename == "") {
-                String name;
+                string relative;
                 while (true) {
-                    name = Config.rdpDir + "\\" + StringUtil.GenerateName(8) + ".rdp";
-                    if (!File.Exists(name)) {
-                        var file = File.Create(name);
+                    relative = "rdp-files\\" + StringUtil.GenerateName(8) + ".rdp";
+                    if (!File.Exists(Path.Combine(Config.BaseDir, relative))) {
+                        var file = File.Create(Path.Combine(Config.BaseDir, relative));
                         file.Close();
                         justCreated = true;
                         break;
                     }
                 }
-                Filename = name;
+                Filename = relative;
             }
 
-            if (!File.Exists(Filename)) {
-                var file = File.Create(Filename);
+            var fullPath = FullPath;
+            if (!File.Exists(fullPath)) {
+                var file = File.Create(fullPath);
                 file.Close();
                 justCreated = true;
             }
 
-            var lines = File.ReadAllLines(Filename);
+            var lines = File.ReadAllLines(fullPath);
             var removeList = new [] {
                 "full address:",
                 "username:",
@@ -154,7 +160,7 @@ namespace RDP_Portal {
                 result.Add("promptcredentialonce:i:0");
             }
 
-            var writer = new StreamWriter(Filename, false);
+            var writer = new StreamWriter(fullPath, false);
 
             foreach (var line in result) {
                 writer.WriteLine(line);
@@ -167,7 +173,7 @@ namespace RDP_Portal {
 
         public void Delete() {
             try {
-                File.Delete(Filename);
+                File.Delete(FullPath);
             } catch (Exception ex) {
 
             }

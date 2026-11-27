@@ -8,8 +8,9 @@ namespace RDP_Portal {
     public class Config {
 
         private static Config? _instance;
-        public static string filename = "config.json";
-        public static string rdpDir = "rdp-files";
+        public static string BaseDir => AppContext.BaseDirectory;
+        public static string filename = Path.Combine(BaseDir, "config.json");
+        public static string rdpDir = Path.Combine(BaseDir, "rdp-files");
         
         public static Config GetConfig() {
             if (!File.Exists(filename)) {
