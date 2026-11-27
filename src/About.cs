@@ -24,7 +24,8 @@ namespace RDP_Portal {
         }
 
         private void linkLabel1_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e) {
-            System.Diagnostics.Process.Start(((LinkLabel)sender).Text);
+            var url = ((LinkLabel)sender).Text;
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
         }
     }
 }
